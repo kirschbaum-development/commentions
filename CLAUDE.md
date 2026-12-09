@@ -106,3 +106,7 @@ When creating new features, ensure:
 1. Write Pest tests that cover the new functionality
 2. Test the feature with Filament integration
 3. Check stylistic consistency with existing code
+
+## Pull Requests and Issues
+
+- Follow [AI_POLICY.md](AI_POLICY.md) when preparing a pull request or issue for this repository.
