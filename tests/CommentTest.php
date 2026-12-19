@@ -3,12 +3,15 @@
 namespace Tests;
 
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Schema;
 use Kirschbaum\Commentions\Comment;
 use Kirschbaum\Commentions\Events\UserIsSubscribedToCommentableEvent;
 use Kirschbaum\Commentions\Events\UserWasMentionedEvent;
 use Tests\Models\Post;
 use Tests\Models\User;
+use Tests\Models\UserWithUuid;
 use Tests\Policies\BlockedCommentPolicy;
 
 test('it can save a comment', function () {
@@ -121,4 +124,25 @@ test('it can get mentioned user ids from comment', function () {
         ->toHaveCount(2)
         ->toContain($mentionedUser1)
         ->toContain($mentionedUser2);
+});
+
+test('it can get mentioned users with uuid keys from comment', function () {
+    Schema::create('uuid_users', function (Blueprint $table) {
+        $table->uuid('id')->primary();
+        $table->string('name');
+        $table->string('email')->unique();
+        $table->string('password');
+        $table->timestamps();
+    });
+    config()->set('commentions.commenter.model', UserWithUuid::class);
+
+    $mentionedUser = UserWithUuid::create(['name' => 'Jane', 'email' => 'jane@example.com', 'password' => 'secret']);
+
+    $comment = new Comment([
+        'body' => sprintf('Hey <span data-type="mention" data-id="%s">@%s</span>', $mentionedUser->id, $mentionedUser->name),
+    ]);
+
+    expect($comment->getMentioned())
+        ->toHaveCount(1)
+        ->toContain($mentionedUser);
 });

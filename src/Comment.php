@@ -109,7 +109,7 @@ class Comment extends Model implements RenderableComment
         $commenterModel = Config::getCommenterModel();
 
         preg_match_all(
-            '/<span[^>]*data-type="mention"[^>]*data-id="(\d+)"[^>]*>/',
+            '/<span[^>]*data-type="mention"[^>]*data-id="([^"]+)"[^>]*>/',
             $this->body,
             $matches
         );
