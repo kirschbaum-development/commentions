@@ -67,7 +67,9 @@ class Comment extends Model implements RenderableComment
 
     public function body(): Attribute
     {
+        // Sanitize on read as well, since rows can be written without going through this model.
         return Attribute::make(
+            get: fn (?string $value): ?string => $value === null ? null : SanitizeCommentHtml::run($value),
             set: fn (string $value): string => SanitizeCommentHtml::run($value),
         );
     }

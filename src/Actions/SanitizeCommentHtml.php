@@ -10,9 +10,9 @@ use Symfony\Component\HtmlSanitizer\HtmlSanitizerConfig;
  *
  * Comment bodies are persisted as HTML and later rendered unescaped, so the
  * client-supplied markup must be reduced to a safe allowlist. The allowlist
- * matches exactly what the TipTap editor can produce (StarterKit + Underline +
- * Link + Mention) — anything else (scripts, event handlers, iframes, unsafe
- * link schemes) is stripped.
+ * matches what the TipTap editor can produce (StarterKit + Underline + Link +
+ * Mention), including the h4-h6 headings of earlier releases — anything else
+ * (scripts, event handlers, iframes, unsafe link schemes) is stripped.
  */
 class SanitizeCommentHtml
 {
@@ -46,8 +46,11 @@ class SanitizeCommentHtml
             ->allowElement('h1')
             ->allowElement('h2')
             ->allowElement('h3')
+            ->allowElement('h4')
+            ->allowElement('h5')
+            ->allowElement('h6')
             ->allowElement('ul')
-            ->allowElement('ol')
+            ->allowElement('ol', ['start'])
             ->allowElement('li')
             ->allowElement('a', ['href', 'target', 'rel', 'class'])
             ->allowElement('span', ['class', 'data-type', 'data-id', 'data-label'])

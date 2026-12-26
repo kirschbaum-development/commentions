@@ -1,8 +1,13 @@
 <?php
 
+use Illuminate\Support\Facades\DB;
 use Kirschbaum\Commentions\Actions\SanitizeCommentHtml;
+use Kirschbaum\Commentions\Livewire\Comment as CommentComponent;
+use Kirschbaum\Commentions\Notifications\UserMentionedInComment;
 use Tests\Models\Post;
 use Tests\Models\User;
+
+use function Pest\Livewire\livewire;
 
 test('it strips script tags', function () {
     expect(SanitizeCommentHtml::run('<p>hello</p><script>alert(1)</script>'))
@@ -65,12 +70,10 @@ test('it keeps the formatting marks the editor can produce', function () {
     expect(SanitizeCommentHtml::run($html))->toBe($html);
 });
 
-test('it allows headings only up to h3, matching the editor', function () {
-    $clean = SanitizeCommentHtml::run('<h2>kept</h2><h4>dropped</h4>');
+test('it keeps the headings and list numbering earlier editor releases could produce', function () {
+    $html = '<h4>four</h4><h5>five</h5><h6>six</h6><ol start="5"><li>fifth</li></ol>';
 
-    expect($clean)
-        ->toContain('<h2>kept</h2>')
-        ->not->toContain('h4');
+    expect(SanitizeCommentHtml::run($html))->toBe($html);
 });
 
 test('it preserves mention spans and their data attributes', function () {
@@ -119,4 +122,27 @@ test('saving a comment keeps a mention intact and resolvable', function () {
     expect($comment->getMentioned())
         ->toHaveCount(1)
         ->toContain($mentioned);
+});
+
+test('a body written directly to the database is sanitized wherever it is output', function () {
+    $user = User::factory()->create();
+    $post = Post::factory()->create();
+    $comment = $post->comment('placeholder', $user);
+
+    DB::table('comments')->where('id', $comment->id)->update([
+        'body' => '<h4>Title</h4><p>Hey <span class="mention" data-type="mention" data-id="' . $user->id . '" data-label="Jane" onmouseover="evil()">@Jane</span></p><img src=x onerror="evil()">',
+    ]);
+
+    $comment->refresh();
+
+    livewire(CommentComponent::class, ['comment' => $comment])
+        ->assertSeeHtml('<h4>Title</h4>')
+        ->assertSeeHtml('comm:bg-blue-100')
+        ->assertSeeHtml('Jane</span>')
+        ->assertDontSeeHtml('evil()');
+
+    expect($comment->getBodyMarkdown())->toContain('Title')->not->toContain('evil()')
+        ->and((new UserMentionedInComment($comment, ['database']))->toArray($user)['comment_body'])
+        ->toContain('Title')->not->toContain('evil()')
+        ->and($comment->getMentioned())->toHaveCount(1);
 });
