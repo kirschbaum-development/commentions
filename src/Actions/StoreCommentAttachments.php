@@ -18,7 +18,7 @@ class StoreCommentAttachments
     public function __invoke(Comment $comment, array $files): array
     {
         $disk = (string) config('commentions.attachments.disk', 'public');
-        $directory = (string) config('commentions.attachments.directory', 'commentions-attachments');
+        $directory = $comment->getAttachmentsDirectory();
 
         $attachments = [];
 

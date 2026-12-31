@@ -9,6 +9,7 @@ use Kirschbaum\Commentions\CommentAttachment;
 use Kirschbaum\Commentions\Config;
 use Kirschbaum\Commentions\Filament\Infolists\Components\CommentsEntry;
 use Kirschbaum\Commentions\Livewire\Comments;
+use Tests\Models\Comment as CommentWithCustomDirectory;
 use Tests\Models\Post;
 use Tests\Models\User;
 
@@ -41,6 +42,42 @@ test('a file can be attached to a comment', function () {
     expect($comment->attachments->first()->filename)->toBe('report.txt');
 
     Storage::disk('public')->assertExists($comment->attachments->first()->path);
+});
+
+test('attachments are stored in the configured directory by default', function () {
+    config(['commentions.attachments.directory' => 'custom-directory']);
+
+    actingAs(User::factory()->create());
+
+    livewire(Comments::class, ['record' => Post::factory()->create(), 'attachmentsEnabled' => true])
+        ->set('commentBody', 'See the attached file')
+        ->set('attachments', [UploadedFile::fake()->create('report.txt', 120, 'text/plain')])
+        ->call('save')
+        ->assertHasNoErrors();
+
+    $path = CommentAttachment::query()->sole()->path;
+
+    expect(dirname($path))->toBe('custom-directory');
+    Storage::disk('public')->assertExists($path);
+});
+
+test('a custom comment model can override the attachments directory', function () {
+    config(['commentions.comment.model' => CommentWithCustomDirectory::class]);
+
+    actingAs(User::factory()->create());
+
+    $post = Post::factory()->create();
+
+    livewire(Comments::class, ['record' => $post, 'attachmentsEnabled' => true])
+        ->set('commentBody', 'See the attached file')
+        ->set('attachments', [UploadedFile::fake()->create('report.txt', 120, 'text/plain')])
+        ->call('save')
+        ->assertHasNoErrors();
+
+    $path = CommentAttachment::query()->sole()->path;
+
+    expect(dirname($path))->toBe("posts/{$post->getKey()}/comments");
+    Storage::disk('public')->assertExists($path);
 });
 
 test('the attach control is hidden when attachments are disabled', function () {
