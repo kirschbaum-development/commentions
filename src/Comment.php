@@ -31,6 +31,7 @@ use Kirschbaum\Commentions\Database\Factories\CommentFactory;
  * @property string $body_parsed
  * @property int $author_id
  * @property Model|Commenter|null $author
+ * @property int|string $commentable_id
  * @property Commentable $commentable
  * @property-read DateTime|Carbon $created_at
  * @property-read DateTime|Carbon $updated_at
@@ -197,6 +198,14 @@ class Comment extends Model implements RenderableComment
     public function attachments(): HasMany
     {
         return $this->hasMany(CommentAttachment::class);
+    }
+
+    /**
+     * Get the directory, relative to the attachments disk, where this comment's attachments are stored.
+     */
+    public function getAttachmentsDirectory(): string
+    {
+        return (string) config('commentions.attachments.directory', 'commentions-attachments');
     }
 
     public function toggleReaction(string $reaction): void

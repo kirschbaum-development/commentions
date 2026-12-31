@@ -680,6 +680,22 @@ The same `enableAttachments()` / `disableAttachments()` methods are available on
 
 Attachments are deleted from both the database and the underlying disk when their parent comment is deleted through the model (`$comment->delete()`).
 
+##### Customizing the storage directory
+
+By default, all attachments are stored in the configured `directory`. To choose the directory per comment, [extend the Comment model](#configuring-the-comment-model) and override `getAttachmentsDirectory()`:
+
+```php
+namespace App\Models;
+
+class Comment extends \Kirschbaum\Commentions\Comment
+{
+    public function getAttachmentsDirectory(): string
+    {
+        return "projects/{$this->commentable_id}/comments";
+    }
+}
+```
+
 #### Customizing TipTap Editor
 
 1. Style
